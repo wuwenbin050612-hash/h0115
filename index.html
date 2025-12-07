@@ -1,0 +1,525 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>我的博客页面</title>
+
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  body {
+    background: #e5e7eb;
+    font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Arial;
+  }
+
+  h1 {
+    text-align: center;
+    padding: 20px 0;
+  }
+
+  /* 纵向排列 + 居中 */
+  .blog-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;          /* 让卡片水平居中 */
+    gap: 28px;
+    padding: 20px 16px 40px;
+    overflow-y: auto;
+  }
+
+  /* 单个博客卡片：宽度缩小到类似你红框的大小 */
+  .blog-card {
+    width: 30vw;                  /* 相对屏幕宽度 */
+    max-width: 780px;             /* 最大宽度限制 */
+    min-width: 320px;
+    background: #fff;
+    border-radius: 26px;
+    padding: 18px 18px 14px;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
+    position: relative;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    object-fit: cover;
+    border: 1px solid #ddd;
+    margin-right: 10px;
+  }
+
+  .username {
+    font-size: 15px;
+    font-weight: bold;
+  }
+
+  .card-image {
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid #ddd;
+    margin-bottom: 16px;
+    position: relative; /* 方便在图片上绝对定位爱心 */
+  }
+
+  .card-image img {
+    display: block;
+    width: 100%;
+    height: 220px;
+    object-fit: cover;
+  }
+
+  .card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .icon-btn {
+    background: transparent;
+    border: none;
+    font-size: 22px;
+    cursor: pointer;
+  }
+
+  .heart-btn {
+    position: relative;
+  }
+
+  .heart-icon {
+    font-size: 28px;
+    color: #d1d5db;
+    display: inline-block;           /* 为缩放动画准备 */
+    transition: color 0.25s ease;
+    transform-origin: center center; /* 缩放中心 */
+  }
+
+  .heart-btn.liked .heart-icon {
+    color: #ff4b5c;
+  }
+
+  /* 爱心膨大动画 */
+  @keyframes pulse {
+    0% { transform: scale(1);   }
+    40%{ transform: scale(1.5); }
+    100%{ transform: scale(1);  }
+  }
+
+  .heart-icon.pulse {
+    animation: pulse 0.28s ease-out;
+  }
+
+  /* 小熊 GIF */
+  .bear-gif {
+    position: absolute;
+    bottom: 1%;
+    left: 1%;
+    transform: translateX(-50%);
+    opacity: 0;
+    width: 200px;
+    transition: 0.2s;
+    pointer-events: none;
+  }
+
+  .bear-gif.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(-10px);
+  }
+
+  /* 图片上出现的爱心（双击/长按位置） */
+  .tap-heart {
+    position: absolute;
+    font-size: 42px;
+    color: #ff4b5c;
+    pointer-events: none;
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+    transition: transform 0.5s ease, opacity 0.5s ease;
+  }
+
+  .tap-heart.fade {
+    transform: translate(-50%, -50%) scale(1.8);
+    opacity: 0;
+  }
+</style>
+</head>
+
+<body>
+
+<!-- 点赞音效：请放在和 HTML 同一目录下 -->
+<audio id="like-sound" src="like-sound.mp3" preload="auto"></audio>
+
+<div class="blog-wrapper">
+
+  <!-- 1：膨大 + 变红（点击爱心） -->
+  <div class="blog-card">
+    <div class="card-header">
+      <img src="avatar.jpg" class="avatar" alt="avatar">
+      <span class="username">用户一</span>
+    </div>
+    <div class="card-image">
+      <img src="post.jpg" alt="post">
+    </div>
+    <div class="card-footer">
+      <button class="icon-btn">↩</button>
+      <button class="icon-btn">💬</button>
+      <button class="icon-btn heart-btn" data-effect="pulse">
+        <span class="heart-icon">❤</span>
+        <img src="bear.gif" class="bear-gif" alt="bear">
+      </button>
+    </div>
+  </div>
+
+  <!-- 2：小熊 -> 消失 -> 红心（点击爱心） -->
+  <div class="blog-card">
+    <div class="card-header">
+      <img src="avatar.jpg" class="avatar" alt="avatar">
+      <span class="username">用户二</span>
+    </div>
+    <div class="card-image">
+      <img src="post.jpg" alt="post">
+    </div>
+    <div class="card-footer">
+      <button class="icon-btn">↩</button>
+      <button class="icon-btn">💬</button>
+      <button class="icon-btn heart-btn" data-effect="bear">
+        <span class="heart-icon">❤</span>
+        <img src="bear.gif" class="bear-gif" alt="bear">
+      </button>
+    </div>
+  </div>
+
+  <!-- 3：小熊 + 音效 -> 消失 -> 红心（点击爱心） -->
+  <div class="blog-card">
+    <div class="card-header">
+      <img src="avatar.jpg" class="avatar" alt="avatar">
+      <span class="username">用户三</span>
+    </div>
+    <div class="card-image">
+      <img src="post.jpg" alt="post">
+    </div>
+    <div class="card-footer">
+      <button class="icon-btn">↩</button>
+      <button class="icon-btn">💬</button>
+      <button class="icon-btn heart-btn" data-effect="bear-sound">
+        <span class="heart-icon">❤</span>
+        <img src="bear.gif" class="bear-gif" alt="bear">
+      </button>
+    </div>
+  </div>
+
+  <!-- 4：同 1，但用双击图片触发 -->
+  <div class="blog-card">
+    <div class="card-header">
+      <img src="avatar.jpg" class="avatar" alt="avatar">
+      <span class="username">用户四</span>
+    </div>
+    <div class="card-image">
+      <img src="post.jpg" alt="post">
+    </div>
+    <div class="card-footer">
+      <button class="icon-btn">↩</button>
+      <button class="icon-btn">💬</button>
+      <button class="icon-btn heart-btn" data-effect="pulse">
+        <span class="heart-icon">❤</span>
+        <img src="bear.gif" class="bear-gif" alt="bear">
+      </button>
+    </div>
+  </div>
+
+  <!-- 5：同 2，但用双击图片触发 -->
+  <div class="blog-card">
+    <div class="card-header">
+      <img src="avatar.jpg" class="avatar" alt="avatar">
+      <span class="username">用户五</span>
+    </div>
+    <div class="card-image">
+      <img src="post.jpg" alt="post">
+    </div>
+    <div class="card-footer">
+      <button class="icon-btn">↩</button>
+      <button class="icon-btn">💬</button>
+      <button class="icon-btn heart-btn" data-effect="bear">
+        <span class="heart-icon">❤</span>
+        <img src="bear.gif" class="bear-gif" alt="bear">
+      </button>
+    </div>
+  </div>
+
+  <!-- 6：同 3，但用双击图片触发 -->
+  <div class="blog-card">
+    <div class="card-header">
+      <img src="avatar.jpg" class="avatar" alt="avatar">
+      <span class="username">用户六</span>
+    </div>
+    <div class="card-image">
+      <img src="post.jpg" alt="post">
+    </div>
+    <div class="card-footer">
+      <button class="icon-btn">↩</button>
+      <button class="icon-btn">💬</button>
+      <button class="icon-btn heart-btn" data-effect="bear-sound">
+        <span class="heart-icon">❤</span>
+        <img src="bear.gif" class="bear-gif" alt="bear">
+      </button>
+    </div>
+  </div>
+
+  <!-- 7：同 1，但用长按图片触发 -->
+  <div class="blog-card">
+    <div class="card-header">
+      <img src="avatar.jpg" class="avatar" alt="avatar">
+      <span class="username">用户七</span>
+    </div>
+    <div class="card-image">
+      <img src="post.jpg" alt="post">
+    </div>
+    <div class="card-footer">
+      <button class="icon-btn">↩</button>
+      <button class="icon-btn">💬</button>
+      <button class="icon-btn heart-btn" data-effect="pulse">
+        <span class="heart-icon">❤</span>
+        <img src="bear.gif" class="bear-gif" alt="bear">
+      </button>
+    </div>
+  </div>
+
+  <!-- 8：同 2，但用长按图片触发 -->
+  <div class="blog-card">
+    <div class="card-header">
+      <img src="avatar.jpg" class="avatar" alt="avatar">
+      <span class="username">用户八</span>
+    </div>
+    <div class="card-image">
+      <img src="post.jpg" alt="post">
+    </div>
+    <div class="card-footer">
+      <button class="icon-btn">↩</button>
+      <button class="icon-btn">💬</button>
+      <button class="icon-btn heart-btn" data-effect="bear">
+        <span class="heart-icon">❤</span>
+        <img src="bear.gif" class="bear-gif" alt="bear">
+      </button>
+    </div>
+  </div>
+
+  <!-- 9：同 3，但用长按图片触发 -->
+  <div class="blog-card">
+    <div class="card-header">
+      <img src="avatar.jpg" class="avatar" alt="avatar">
+      <span class="username">用户九</span>
+    </div>
+    <div class="card-image">
+      <img src="post.jpg" alt="post">
+    </div>
+    <div class="card-footer">
+      <button class="icon-btn">↩</button>
+      <button class="icon-btn">💬</button>
+      <button class="icon-btn heart-btn" data-effect="bear-sound">
+        <span class="heart-icon">❤</span>
+        <img src="bear.gif" class="bear-gif" alt="bear">
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const heartButtons = document.querySelectorAll('.heart-btn');
+  const likeSound = document.getElementById('like-sound');
+  const blogCards = document.querySelectorAll('.blog-card');
+
+  // 统一封装：根据 data-effect 执行点赞特效
+  function triggerLike(btn) {
+    const effect = btn.dataset.effect;
+    const heart = btn.querySelector('.heart-icon');
+    const bear  = btn.querySelector('.bear-gif');
+
+    if (effect === 'pulse') {
+      // 变红 + 重新触发膨大动画
+      btn.classList.add('liked');
+      heart.classList.remove('pulse');
+      void heart.offsetWidth;      // 强制重绘
+      heart.classList.add('pulse');
+    }
+
+    if (effect === 'bear') {
+      bear.classList.add('show');
+      setTimeout(() => {
+        bear.classList.remove('show');
+        btn.classList.add('liked');
+      }, 800);
+    }
+
+    if (effect === 'bear-sound') {
+      if (likeSound) {
+        likeSound.currentTime = 0;
+        likeSound.play().catch(() => {});
+      }
+      bear.classList.add('show');
+      setTimeout(() => {
+        bear.classList.remove('show');
+        btn.classList.add('liked');
+      }, 800);
+    }
+  }
+
+  // 在图片上生成爱心
+  function createTapHeart(container, x, y, fadeOnRelease = true) {
+    const el = document.createElement('span');
+    el.className = 'tap-heart';
+    el.textContent = '❤';
+    el.style.left = x + 'px';
+    el.style.top  = y + 'px';
+    container.appendChild(el);
+
+    // 双击时：立即渐隐消失
+    if (fadeOnRelease === true) {
+      requestAnimationFrame(() => {
+        el.classList.add('fade');
+        setTimeout(() => {
+          if (el.parentNode) el.parentNode.removeChild(el);
+        }, 500);
+      });
+    }
+    return el;
+  }
+
+  // ---------------------------
+  // 1～3：点击爱心按钮触发特效（保持不变）
+  // ---------------------------
+  heartButtons.forEach((btn, index) => {
+    if (index < 3) {
+      btn.addEventListener('click', () => {
+        triggerLike(btn);
+      });
+    }
+    // 4～9 不再绑定点击事件
+  });
+
+  // ---------------------------
+  // 4～6：双击图片触发点赞 + 爱心出现后渐隐
+  // ---------------------------
+  blogCards.forEach((card, index) => {
+    const imgContainer = card.querySelector('.card-image');
+    const img = imgContainer.querySelector('img');
+    const heartBtn = card.querySelector('.heart-btn');
+
+    // 4～6：双击
+    if (index >= 3 && index <= 5) {
+      // 鼠标双击
+      img.addEventListener('dblclick', (e) => {
+        const rect = imgContainer.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+
+        triggerLike(heartBtn);
+        createTapHeart(imgContainer, x, y, true);
+      });
+
+      // 触摸双击（双击间隔 < 300ms）
+      let lastTapTime = 0;
+      img.addEventListener('touchend', (e) => {
+        const currentTime = Date.now();
+        const tapLen = currentTime - lastTapTime;
+
+        if (tapLen > 0 && tapLen < 300) {
+          // 视为双击
+          const rect = imgContainer.getBoundingClientRect();
+          const touch = e.changedTouches[0];
+          const x = touch.clientX - rect.left;
+          const y = touch.clientY - rect.top;
+
+          triggerLike(heartBtn);
+          createTapHeart(imgContainer, x, y, true);
+          lastTapTime = 0;
+        } else {
+          lastTapTime = currentTime;
+        }
+      });
+
+      img.addEventListener('contextmenu', e => e.preventDefault());
+    }
+
+    // ---------------------------
+    // 7～9：长按图片触发点赞 + 松手后爱心渐隐
+    // ---------------------------
+    if (index >= 6 && index <= 8) {
+      let pressTimer = null;
+      let longPressed = false;
+      let tapHeartEl = null;
+      let startX = 0;
+      let startY = 0;
+
+      function startPress(e) {
+        if (pressTimer !== null) return;
+
+        longPressed = false;
+
+        const rect = imgContainer.getBoundingClientRect();
+
+        if (e.type.startsWith('touch')) {
+          const touch = e.touches[0];
+          startX = touch.clientX - rect.left;
+          startY = touch.clientY - rect.top;
+        } else {
+          startX = (e.offsetX !== undefined) ? e.offsetX : (e.clientX - rect.left);
+          startY = (e.offsetY !== undefined) ? e.offsetY : (e.clientY - rect.top);
+        }
+
+        pressTimer = setTimeout(() => {
+          longPressed = true;
+
+          // 触发点赞特效
+          triggerLike(heartBtn);
+          // 在长按位置生成爱心（松手后再渐隐）
+          tapHeartEl = createTapHeart(imgContainer, startX, startY, false);
+        }, 500); // 长按阈值（毫秒）
+      }
+
+      function cancelPress() {
+        if (pressTimer !== null) {
+          clearTimeout(pressTimer);
+          pressTimer = null;
+        }
+
+        // 只有真的触发了长按，才做渐隐动画
+        if (longPressed && tapHeartEl) {
+          requestAnimationFrame(() => {
+            tapHeartEl.classList.add('fade');
+            setTimeout(() => {
+              if (tapHeartEl && tapHeartEl.parentNode) {
+                tapHeartEl.parentNode.removeChild(tapHeartEl);
+              }
+              tapHeartEl = null;
+            }, 500);
+          });
+        }
+      }
+
+      // 鼠标事件
+      img.addEventListener('mousedown', startPress);
+      img.addEventListener('mouseup', cancelPress);
+      img.addEventListener('mouseleave', cancelPress);
+
+      // 触摸事件
+      img.addEventListener('touchstart', startPress);
+      img.addEventListener('touchend', cancelPress);
+      img.addEventListener('touchcancel', cancelPress);
+
+      img.addEventListener('contextmenu', e => e.preventDefault());
+    }
+  });
+</script>
+
+</body>
+</html>
